@@ -1,1 +1,207 @@
-<!DOCTYPE html> <html lang="ja"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width,initial-scale=1"> <title>Retro Video Converter - 動画を昔のようにするツール</title> <link rel="stylesheet" href="./style.css"> </head> <body> <header> <div> <h1>Retro Video Converter</h1> <div class="subtitle">動画をVHS・8mmフィルム・ガラケー・白黒風に変換し、MP4で高速書き出し（GPU / WebCodecs対応）</div> </div> <div class="header-badges" aria-label="ブラウザ対応状況"> <span id="badgeWebGL" class="badge">WebGL2: 確認中</span> <span id="badgeWebCodecs" class="badge">WebCodecs: 確認中</span> <span id="badgeAudioEnc" class="badge">AAC音声: 確認中</span> </div> </header> <main> <section class="card"> <div id="dropZone" class="drop-zone"> <strong>動画ファイルをクリックして選択 / ここにドラッグ＆ドロップ</strong> <p>MP4 / WebM / MOV などブラウザが再生できる形式に対応</p> <input id="fileInput" type="file" accept="video/*" hidden> </div> <div class="canvas-wrap"> <canvas id="previewCanvas" width="640" height="360"></canvas> <div id="emptyHint" class="empty-hint">動画を選択するとここにプレビューが表示されます</div> <div id="recBadge" class="rec-badge">● 高速書き出し中</div> </div> <div class="seek-wrap"> <span id="timeCurrent">0:00</span> <input id="seekBar" type="range" min="0" max="100" step="0.01" value="0" disabled="disabled"> <span id="timeTotal">0:00</span> </div> <div class="transport"> <button id="playBtn" type="button" disabled="disabled">再生</button> <button id="pauseBtn" type="button" disabled="disabled">一時停止</button> <button id="restartBtn" type="button" disabled="disabled">先頭へ</button> <label class="check-row" style="margin-left:6px"> <input id="loopToggle" type="checkbox" checked="checked"> ループ再生 </label> <button id="exportBtn" type="button" class="primary" style="margin-left:auto" disabled="disabled">高速書き出し (.mp4)</button> <button id="stopExportBtn" type="button" class="danger" style="display:none">キャンセル</button> </div> <div id="progressPanel" class="progress-panel" aria-live="polite"> <div class="progress-header"> <strong id="progressPhase">準備中...</strong> <span id="progressPercent">0%</span> </div> <div class="progress-bar-track"> <div id="progressBarFill" class="progress-bar-fill"></div> </div> <div class="progress-metrics"> <span>フレーム: <strong id="metricFrames">0 / 0</strong></span> <span>処理速度: <strong id="metricSpeed">- fps</strong></span> <span>経過時間: <strong id="metricElapsed">0:00</strong></span> <span>残り目安: <strong id="metricEta">-</strong></span> </div> </div> <div id="statusText" class="status">動画ファイルを選んでください。</div> <div class="note"> ※ 書き出しは非リアルタイムでGPU加工・ハードウェアエンコードを行い、ローカルで <code>.mp4</code> を生成します。対応環境では動画の実時間より高速に変換できます。 </div> </section> <aside class="card"> <h2 class="section-title">プリセット</h2> <div class="presets"> <button type="button" class="preset-btn active" data-preset="vhs">VHSテープ風</button> <button type="button" class="preset-btn" data-preset="film8">8mmフィルム風</button> <button type="button" class="preset-btn" data-preset="keitai">ガラケー / 旧デジカメ</button> <button type="button" class="preset-btn" data-preset="mono">白黒クラシック</button> </div> <h2 class="section-title">エフェクト・書き出し設定</h2> <div class="controls"> <div class="control-row"> <div class="control-label"><span>解像度スケール（低いほど粗い）</span><span id="valScale" class="val">50%</span></div> <input id="scale" type="range" min="0.15" max="1" step="0.05" value="0.5"> </div> <div class="control-row"> <div class="control-label"><span>フレームレート（FPS制限）</span><span id="valFps" class="val">24 fps</span></div> <input id="fps" type="range" min="5" max="30" step="1" value="24"> </div> <div class="control-row"> <div class="control-label"><span>ノイズ / 粒子感</span><span id="valNoise" class="val">24</span></div> <input id="noise" type="range" min="0" max="80" step="1" value="24"> </div> <div class="control-row"> <div class="control-label"><span>走査線（スキャンライン）</span><span id="valScanlines" class="val">28%</span></div> <input id="scanlines" type="range" min="0" max="0.8" step="0.02" value="0.28"> </div> <div class="control-row"> <div class="control-label"><span>色ズレ（RGBシフト）</span><span id="valChroma" class="val">3 px</span></div> <input id="chroma" type="range" min="0" max="12" step="1" value="3"> </div> <div class="control-row"> <div class="control-label"><span>VHSトラッキング乱れ</span><span id="valTracking" class="val">45%</span></div> <input id="tracking" type="range" min="0" max="1" step="0.05" value="0.45"> </div> <div class="control-row"> <div class="control-label"><span>周辺減光（ビネット）</span><span id="valVignette" class="val">45%</span></div> <input id="vignette" type="range" min="0" max="0.95" step="0.05" value="0.45"> </div> <div class="control-row"> <div class="control-label"><span>フリッカー（ちらつき）</span><span id="valFlicker" class="val">5%</span></div> <input id="flicker" type="range" min="0" max="0.35" step="0.01" value="0.05"> </div> <div class="control-row"> <div class="control-label"><span>縦傷・ホコリ（フィルム風）</span><span id="valScratch" class="val">10%</span></div> <input id="scratch" type="range" min="0" max="1" step="0.05" value="0.1"> </div> <hr class="divider"> <div class="control-row"> <div class="control-label"><span>彩度</span><span id="valSaturate" class="val">78%</span></div> <input id="saturate" type="range" min="0" max="1.6" step="0.05" value="0.78"> </div> <div class="control-row"> <div class="control-label"><span>コントラスト</span><span id="valContrast" class="val">115%</span></div> <input id="contrast" type="range" min="0.5" max="1.8" step="0.05" value="1.15"> </div> <div class="control-row"> <div class="control-label"><span>セピア</span><span id="valSepia" class="val">15%</span></div> <input id="sepia" type="range" min="0" max="1" step="0.05" value="0.15"> </div> <div class="control-row"> <div class="control-label"><span>明るさ</span><span id="valBrightness" class="val">98%</span></div> <input id="brightness" type="range" min="0.5" max="1.5" step="0.05" value="0.98"> </div> <hr class="divider"> <label class="check-row"> <input id="showDate" type="checkbox" checked="checked"> 日付スタンプを表示 </label> <input id="dateText" type="text" value="1998.08.15  SP" maxlength="24"> <hr class="divider"> <label class="check-row"> <input id="includeAudio" type="checkbox" checked="checked"> 音声を含める </label> <label class="check-row"> <input id="retroAudio" type="checkbox" checked="checked"> 音質も昔風にする（こもり音 + テープノイズ） </label> <hr class="divider"> <div class="section-title" style="margin-bottom:4px;font-size:.88rem">MP4書き出し・高速化設定</div> <div class="export-options"> <div class="control-row"> <div class="control-label"><span>画質（ビットレート）</span></div> <select id="exportBitrate"> <option value="2000000">標準 (2 Mbps)</option> <option value="4000000" selected="selected">高画質 (4 Mbps)</option> <option value="8000000">最高画質 (8 Mbps)</option> </select> </div> <div class="control-row"> <div class="control-label"><span>処理優先度</span></div> <select id="hwAccelMode"> <option value="prefer-hardware" selected="selected">ハードウェア優先（高速）</option> <option value="no-preference">自動</option> <option value="prefer-software">ソフトウェア（互換優先）</option> </select> </div> </div> <div class="control-row"> <div class="control-label"><span>並列キュー上限（多いほど負荷・速度UP）</span><span id="valQueueLimit" class="val">12</span></div> <input id="queueLimit" type="range" min="4" max="32" step="2" value="12"> </div> </div> </aside> </main> <video id="sourceVideo" playsinline muted></video> </body> </html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retro Video Converter - 動画を昔のようにするツール</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Retro Video Converter</h1>
+      <div class="subtitle">動画をVHS・8mmフィルム・ガラケー・白黒風に変換し、MP4で高速書き出し（GPU / WebCodecs対応）</div>
+    </div>
+    <div class="header-badges" aria-label="ブラウザ対応状況">
+      <span id="badgeWebGL" class="badge">WebGL2: 確認中</span>
+      <span id="badgeWebCodecs" class="badge">WebCodecs: 確認中</span>
+      <span id="badgeAudioEnc" class="badge">AAC音声: 確認中</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div id="dropZone" class="drop-zone">
+        <strong>動画ファイルをクリックして選択 / ここにドラッグ＆ドロップ</strong>
+        <p>MP4 / WebM / MOV などブラウザが再生できる形式に対応</p>
+        <input id="fileInput" type="file" accept="video/*" hidden />
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="previewCanvas" width="640" height="360"></canvas>
+        <div id="emptyHint" class="empty-hint">動画を選択するとここにプレビューが表示されます</div>
+        <div id="recBadge" class="rec-badge">● 高速書き出し中</div>
+      </div>
+
+      <div class="seek-wrap">
+        <span id="timeCurrent">0:00</span>
+        <input id="seekBar" type="range" min="0" max="100" step="0.01" value="0" disabled />
+        <span id="timeTotal">0:00</span>
+      </div>
+
+      <div class="transport">
+        <button id="playBtn" type="button" disabled>再生</button>
+        <button id="pauseBtn" type="button" disabled>一時停止</button>
+        <button id="restartBtn" type="button" disabled>先頭へ</button>
+        <label class="check-row" style="margin-left: 6px;">
+          <input id="loopToggle" type="checkbox" checked />
+          ループ再生
+        </label>
+        <button id="exportBtn" type="button" class="primary" style="margin-left: auto;" disabled>高速書き出し (.mp4)</button>
+        <button id="stopExportBtn" type="button" class="danger" style="display: none;">キャンセル</button>
+      </div>
+
+      <div id="progressPanel" class="progress-panel" aria-live="polite">
+        <div class="progress-header">
+          <strong id="progressPhase">準備中...</strong>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+        <div class="progress-metrics">
+          <span>フレーム: <strong id="metricFrames">0 / 0</strong></span>
+          <span>処理速度: <strong id="metricSpeed">- fps</strong></span>
+          <span>経過時間: <strong id="metricElapsed">0:00</strong></span>
+          <span>残り目安: <strong id="metricEta">-</strong></span>
+        </div>
+      </div>
+
+      <div id="statusText" class="status">動画ファイルを選んでください。</div>
+      <div class="note">
+        ※ 書き出しは非リアルタイムでGPU加工・ハードウェアエンコードを行い、ローカルで <code>.mp4</code> を生成します。対応環境では動画の実時間より高速に変換できます。
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2 class="section-title">プリセット</h2>
+      <div class="presets">
+        <button type="button" class="preset-btn active" data-preset="vhs">VHSテープ風</button>
+        <button type="button" class="preset-btn" data-preset="film8">8mmフィルム風</button>
+        <button type="button" class="preset-btn" data-preset="keitai">ガラケー / 旧デジカメ</button>
+        <button type="button" class="preset-btn" data-preset="mono">白黒クラシック</button>
+      </div>
+
+      <h2 class="section-title">エフェクト・書き出し設定</h2>
+      <div class="controls">
+        <div class="control-row">
+          <div class="control-label"><span>解像度スケール（低いほど粗い）</span><span id="valScale" class="val">50%</span></div>
+          <input id="scale" type="range" min="0.15" max="1" step="0.05" value="0.5" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>フレームレート（FPS制限）</span><span id="valFps" class="val">24 fps</span></div>
+          <input id="fps" type="range" min="5" max="30" step="1" value="24" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>ノイズ / 粒子感</span><span id="valNoise" class="val">24</span></div>
+          <input id="noise" type="range" min="0" max="80" step="1" value="24" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>走査線（スキャンライン）</span><span id="valScanlines" class="val">28%</span></div>
+          <input id="scanlines" type="range" min="0" max="0.8" step="0.02" value="0.28" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>色ズレ（RGBシフト）</span><span id="valChroma" class="val">3 px</span></div>
+          <input id="chroma" type="range" min="0" max="12" step="1" value="3" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>VHSトラッキング乱れ</span><span id="valTracking" class="val">45%</span></div>
+          <input id="tracking" type="range" min="0" max="1" step="0.05" value="0.45" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>周辺減光（ビネット）</span><span id="valVignette" class="val">45%</span></div>
+          <input id="vignette" type="range" min="0" max="0.95" step="0.05" value="0.45" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>フリッカー（ちらつき）</span><span id="valFlicker" class="val">5%</span></div>
+          <input id="flicker" type="range" min="0" max="0.35" step="0.01" value="0.05" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>縦傷・ホコリ（フィルム風）</span><span id="valScratch" class="val">10%</span></div>
+          <input id="scratch" type="range" min="0" max="1" step="0.05" value="0.1" />
+        </div>
+
+        <hr class="divider" />
+
+        <div class="control-row">
+          <div class="control-label"><span>彩度</span><span id="valSaturate" class="val">78%</span></div>
+          <input id="saturate" type="range" min="0" max="1.6" step="0.05" value="0.78" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>コントラスト</span><span id="valContrast" class="val">115%</span></div>
+          <input id="contrast" type="range" min="0.5" max="1.8" step="0.05" value="1.15" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>セピア</span><span id="valSepia" class="val">15%</span></div>
+          <input id="sepia" type="range" min="0" max="1" step="0.05" value="0.15" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label"><span>明るさ</span><span id="valBrightness" class="val">98%</span></div>
+          <input id="brightness" type="range" min="0.5" max="1.5" step="0.05" value="0.98" />
+        </div>
+
+        <hr class="divider" />
+
+        <label class="check-row">
+          <input id="showDate" type="checkbox" checked />
+          日付スタンプを表示
+        </label>
+        <input id="dateText" type="text" value="1998.08.15  SP" maxlength="24" />
+
+        <hr class="divider" />
+
+        <label class="check-row">
+          <input id="includeAudio" type="checkbox" checked />
+          音声を含める
+        </label>
+        <label class="check-row">
+          <input id="retroAudio" type="checkbox" checked />
+          音質も昔風にする（こもり音 + テープノイズ）
+        </label>
+
+        <hr class="divider" />
+
+        <div class="section-title" style="margin-bottom: 4px; font-size: 0.88rem;">MP4書き出し・高速化設定</div>
+        <div class="export-options">
+          <div class="control-row">
+            <div class="control-label"><span>画質（ビットレート）</span></div>
+            <select id="exportBitrate">
+              <option value="2000000">標準 (2 Mbps)</option>
+              <option value="4000000" selected>高画質 (4 Mbps)</option>
+              <option value="8000000">最高画質 (8 Mbps)</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>処理優先度</span></div>
+            <select id="hwAccelMode">
+              <option value="prefer-hardware" selected>ハードウェア優先（高速）</option>
+              <option value="no-preference">自動</option>
+              <option value="prefer-software">ソフトウェア（互換優先）</option>
+            </select>
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="control-label"><span>並列キュー上限（多いほど負荷・速度UP）</span><span id="valQueueLimit" class="val">12</span></div>
+          <input id="queueLimit" type="range" min="4" max="32" step="2" value="12" />
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <video id="sourceVideo" playsinline muted></video>
+
+  <!-- src/ フォルダ作成後にそのまま動作するエントリポイント -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
