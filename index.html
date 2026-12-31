@@ -4,325 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Retro Video Converter - 動画を昔のようにするツール</title>
-  <style>
-    :root {
-      --bg: #111317;
-      --panel: #1a1d24;
-      --panel-2: #222630;
-      --border: #2f3542;
-      --text: #eef1f6;
-      --muted: #9aa3b2;
-      --accent: #f59e0b;
-      --accent-hover: #fbbf24;
-      --danger: #ef4444;
-      --ok: #22c55e;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-
-    header {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      letter-spacing: 0.02em;
-    }
-
-    header .subtitle {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    main {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 20px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
-      gap: 20px;
-    }
-
-    @media (max-width: 920px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .drop-zone {
-      border: 2px dashed var(--border);
-      border-radius: 10px;
-      padding: 18px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-      margin-bottom: 14px;
-      background: var(--panel-2);
-    }
-
-    .drop-zone.dragover {
-      border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.08);
-    }
-
-    .drop-zone p {
-      margin: 4px 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    .drop-zone strong {
-      color: var(--text);
-    }
-
-    .canvas-wrap {
-      position: relative;
-      background: #000;
-      border-radius: 10px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 280px;
-      border: 1px solid var(--border);
-    }
-
-    canvas {
-      max-width: 100%;
-      max-height: 62vh;
-      display: block;
-      image-rendering: pixelated;
-    }
-
-    .empty-hint {
-      position: absolute;
-      color: var(--muted);
-      font-size: 0.9rem;
-      pointer-events: none;
-      text-align: center;
-      padding: 16px;
-    }
-
-    .rec-badge {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(239, 68, 68, 0.92);
-      color: #fff;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      display: none;
-      letter-spacing: 0.05em;
-    }
-
-    .rec-badge.active {
-      display: inline-block;
-    }
-
-    .transport {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .seek-wrap {
-      margin-top: 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .seek-wrap input[type="range"] {
-      flex: 1;
-    }
-
-    button,
-    .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover:not(:disabled) {
-      background: #2c313f;
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #111;
-    }
-
-    button.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    button.danger {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-    }
-
-    button.preset-btn.active {
-      border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--accent-hover);
-    }
-
-    .status {
-      margin-top: 10px;
-      font-size: 0.84rem;
-      color: var(--muted);
-      min-height: 1.4em;
-    }
-
-    .status.ok {
-      color: var(--ok);
-    }
-
-    .status.rec {
-      color: #f87171;
-    }
-
-    .section-title {
-      margin: 0 0 10px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 62vh;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-
-    .control-row {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .control-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .control-label span.val {
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    input[type="text"] {
-      width: 100%;
-      padding: 7px 10px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 0.86rem;
-    }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .check-row input[type="checkbox"] {
-      accent-color: var(--accent);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    .divider {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 6px 0;
-    }
-
-    .note {
-      margin-top: 12px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    video {
-      display: none;
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header>
     <div>
       <h1>Retro Video Converter</h1>
-      <div class="subtitle">動画をVHS・8mmフィルム・ガラケー・白黒風に変換して保存（ブラウザ完結）</div>
+      <div class="subtitle">動画をVHS・8mmフィルム・ガラケー・白黒風に変換し、MP4で高速書き出し（GPU / WebCodecs対応）</div>
+    </div>
+    <div class="header-badges" aria-label="ブラウザ対応状況">
+      <span id="badgeWebGL" class="badge">WebGL2: 確認中</span>
+      <span id="badgeWebCodecs" class="badge">WebCodecs: 確認中</span>
+      <span id="badgeAudioEnc" class="badge">AAC音声: 確認中</span>
     </div>
   </header>
 
@@ -337,7 +30,7 @@
       <div class="canvas-wrap">
         <canvas id="previewCanvas" width="640" height="360"></canvas>
         <div id="emptyHint" class="empty-hint">動画を選択するとここにプレビューが表示されます</div>
-        <div id="recBadge" class="rec-badge">● 書き出し中</div>
+        <div id="recBadge" class="rec-badge">● 高速書き出し中</div>
       </div>
 
       <div class="seek-wrap">
@@ -347,98 +40,114 @@
       </div>
 
       <div class="transport">
-        <button id="playBtn" disabled>再生</button>
-        <button id="pauseBtn" disabled>一時停止</button>
-        <button id="restartBtn" disabled>先頭へ</button>
+        <button id="playBtn" type="button" disabled>再生</button>
+        <button id="pauseBtn" type="button" disabled>一時停止</button>
+        <button id="restartBtn" type="button" disabled>先頭へ</button>
         <label class="check-row" style="margin-left: 6px;">
           <input id="loopToggle" type="checkbox" checked />
           ループ再生
         </label>
-        <button id="exportBtn" class="primary" style="margin-left: auto;" disabled>変換して書き出し (.webm)</button>
-        <button id="stopExportBtn" class="danger" style="display: none;">書き出し停止</button>
+        <button id="exportBtn" type="button" class="primary" style="margin-left: auto;" disabled>高速書き出し (.mp4)</button>
+        <button id="stopExportBtn" type="button" class="danger" style="display: none;">キャンセル</button>
+      </div>
+
+      <div id="progressPanel" class="progress-panel" aria-live="polite">
+        <div class="progress-header">
+          <strong id="progressPhase">準備中...</strong>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+        <div class="progress-metrics">
+          <span>フレーム: <strong id="metricFrames">0 / 0</strong></span>
+          <span>処理速度: <strong id="metricSpeed">- fps</strong></span>
+          <span>経過時間: <strong id="metricElapsed">0:00</strong></span>
+          <span>残り目安: <strong id="metricEta">-</strong></span>
+        </div>
       </div>
 
       <div id="statusText" class="status">動画ファイルを選んでください。</div>
       <div class="note">
-        ※ 書き出しは動画を先頭から実時間で再生しながら録画するため、動画の長さと同じ時間がかかります。変換中はタブを閉じずにお待ちください。
+        ※ 書き出しは非リアルタイムでGPU加工・ハードウェアエンコードを行い、ローカルで <code>.mp4</code> を生成します。対応環境では動画の実時間より高速に変換できます。
       </div>
     </section>
 
     <aside class="card">
       <h2 class="section-title">プリセット</h2>
       <div class="presets">
-        <button class="preset-btn active" data-preset="vhs">VHSテープ風</button>
-        <button class="preset-btn" data-preset="film8">8mmフィルム風</button>
-        <button class="preset-btn" data-preset="keitai">ガラケー / 旧デジカメ</button>
-        <button class="preset-btn" data-preset="mono">白黒クラシック</button>
+        <button type="button" class="preset-btn active" data-preset="vhs">VHSテープ風</button>
+        <button type="button" class="preset-btn" data-preset="film8">8mmフィルム風</button>
+        <button type="button" class="preset-btn" data-preset="keitai">ガラケー / 旧デジカメ</button>
+        <button type="button" class="preset-btn" data-preset="mono">白黒クラシック</button>
       </div>
 
-      <h2 class="section-title">エフェクト調整</h2>
+      <h2 class="section-title">エフェクト・書き出し設定</h2>
       <div class="controls">
         <div class="control-row">
-          <div class="control-label"><span>解像度スケール（低いほど粗い）</span><span id="valScale" class="val"></span></div>
+          <div class="control-label"><span>解像度スケール（低いほど粗い）</span><span id="valScale" class="val">50%</span></div>
           <input id="scale" type="range" min="0.15" max="1" step="0.05" value="0.5" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>フレームレート（FPS制限）</span><span id="valFps" class="val"></span></div>
+          <div class="control-label"><span>フレームレート（FPS制限）</span><span id="valFps" class="val">24 fps</span></div>
           <input id="fps" type="range" min="5" max="30" step="1" value="24" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>ノイズ / 粒子感</span><span id="valNoise" class="val"></span></div>
+          <div class="control-label"><span>ノイズ / 粒子感</span><span id="valNoise" class="val">24</span></div>
           <input id="noise" type="range" min="0" max="80" step="1" value="24" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>走査線（スキャンライン）</span><span id="valScanlines" class="val"></span></div>
+          <div class="control-label"><span>走査線（スキャンライン）</span><span id="valScanlines" class="val">28%</span></div>
           <input id="scanlines" type="range" min="0" max="0.8" step="0.02" value="0.28" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>色ズレ（RGBシフト）</span><span id="valChroma" class="val"></span></div>
+          <div class="control-label"><span>色ズレ（RGBシフト）</span><span id="valChroma" class="val">3 px</span></div>
           <input id="chroma" type="range" min="0" max="12" step="1" value="3" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>VHSトラッキング乱れ</span><span id="valTracking" class="val"></span></div>
+          <div class="control-label"><span>VHSトラッキング乱れ</span><span id="valTracking" class="val">45%</span></div>
           <input id="tracking" type="range" min="0" max="1" step="0.05" value="0.45" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>周辺減光（ビネット）</span><span id="valVignette" class="val"></span></div>
+          <div class="control-label"><span>周辺減光（ビネット）</span><span id="valVignette" class="val">45%</span></div>
           <input id="vignette" type="range" min="0" max="0.95" step="0.05" value="0.45" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>フリッカー（ちらつき）</span><span id="valFlicker" class="val"></span></div>
+          <div class="control-label"><span>フリッカー（ちらつき）</span><span id="valFlicker" class="val">5%</span></div>
           <input id="flicker" type="range" min="0" max="0.35" step="0.01" value="0.05" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>縦傷・ホコリ（フィルム風）</span><span id="valScratch" class="val"></span></div>
+          <div class="control-label"><span>縦傷・ホコリ（フィルム風）</span><span id="valScratch" class="val">10%</span></div>
           <input id="scratch" type="range" min="0" max="1" step="0.05" value="0.1" />
         </div>
 
         <hr class="divider" />
 
         <div class="control-row">
-          <div class="control-label"><span>彩度</span><span id="valSaturate" class="val"></span></div>
+          <div class="control-label"><span>彩度</span><span id="valSaturate" class="val">78%</span></div>
           <input id="saturate" type="range" min="0" max="1.6" step="0.05" value="0.78" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>コントラスト</span><span id="valContrast" class="val"></span></div>
+          <div class="control-label"><span>コントラスト</span><span id="valContrast" class="val">115%</span></div>
           <input id="contrast" type="range" min="0.5" max="1.8" step="0.05" value="1.15" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>セピア</span><span id="valSepia" class="val"></span></div>
+          <div class="control-label"><span>セピア</span><span id="valSepia" class="val">15%</span></div>
           <input id="sepia" type="range" min="0" max="1" step="0.05" value="0.15" />
         </div>
 
         <div class="control-row">
-          <div class="control-label"><span>明るさ</span><span id="valBrightness" class="val"></span></div>
+          <div class="control-label"><span>明るさ</span><span id="valBrightness" class="val">98%</span></div>
           <input id="brightness" type="range" min="0.5" max="1.5" step="0.05" value="0.98" />
         </div>
 
@@ -460,723 +169,39 @@
           <input id="retroAudio" type="checkbox" checked />
           音質も昔風にする（こもり音 + テープノイズ）
         </label>
+
+        <hr class="divider" />
+
+        <div class="section-title" style="margin-bottom: 4px; font-size: 0.88rem;">MP4書き出し・高速化設定</div>
+        <div class="export-options">
+          <div class="control-row">
+            <div class="control-label"><span>画質（ビットレート）</span></div>
+            <select id="exportBitrate">
+              <option value="2000000">標準 (2 Mbps)</option>
+              <option value="4000000" selected>高画質 (4 Mbps)</option>
+              <option value="8000000">最高画質 (8 Mbps)</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>処理優先度</span></div>
+            <select id="hwAccelMode">
+              <option value="prefer-hardware" selected>ハードウェア優先（高速）</option>
+              <option value="no-preference">自動</option>
+              <option value="prefer-software">ソフトウェア（互換優先）</option>
+            </select>
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="control-label"><span>並列キュー上限（多いほど負荷・速度UP）</span><span id="valQueueLimit" class="val">12</span></div>
+          <input id="queueLimit" type="range" min="4" max="32" step="2" value="12" />
+        </div>
       </div>
     </aside>
   </main>
 
-  <video id="sourceVideo" playsinline></video>
+  <video id="sourceVideo" playsinline muted></video>
 
-  <script>
-    const PRESETS = {
-      vhs: {
-        scale: 0.5,
-        fps: 24,
-        noise: 24,
-        scanlines: 0.28,
-        chroma: 3,
-        tracking: 0.45,
-        vignette: 0.45,
-        flicker: 0.05,
-        scratch: 0.1,
-        saturate: 0.78,
-        contrast: 1.15,
-        sepia: 0.15,
-        brightness: 0.98,
-        showDate: true,
-        dateText: "1998.08.15  SP",
-        retroAudio: true
-      },
-      film8: {
-        scale: 0.55,
-        fps: 16,
-        noise: 30,
-        scanlines: 0.04,
-        chroma: 1,
-        tracking: 0.0,
-        vignette: 0.75,
-        flicker: 0.16,
-        scratch: 0.75,
-        saturate: 0.65,
-        contrast: 1.25,
-        sepia: 0.55,
-        brightness: 0.95,
-        showDate: false,
-        dateText: "1979.05.03",
-        retroAudio: true
-      },
-      keitai: {
-        scale: 0.22,
-        fps: 12,
-        noise: 16,
-        scanlines: 0.06,
-        chroma: 1,
-        tracking: 0.0,
-        vignette: 0.25,
-        flicker: 0.02,
-        scratch: 0.0,
-        saturate: 0.85,
-        contrast: 1.25,
-        sepia: 0.08,
-        brightness: 1.0,
-        showDate: true,
-        dateText: "2004/07/22 14:35",
-        retroAudio: true
-      },
-      mono: {
-        scale: 0.6,
-        fps: 18,
-        noise: 38,
-        scanlines: 0.18,
-        chroma: 0,
-        tracking: 0.05,
-        vignette: 0.8,
-        flicker: 0.18,
-        scratch: 0.6,
-        saturate: 0.0,
-        contrast: 1.4,
-        sepia: 0.12,
-        brightness: 0.95,
-        showDate: false,
-        dateText: "1964.10.10",
-        retroAudio: true
-      }
-    };
-
-    const $ = (id) => document.getElementById(id);
-
-    const dropZone = $("dropZone");
-    const fileInput = $("fileInput");
-    const video = $("sourceVideo");
-    const canvas = $("previewCanvas");
-    const ctx = canvas.getContext("2d", { alpha: false });
-    const emptyHint = $("emptyHint");
-    const recBadge = $("recBadge");
-
-    const playBtn = $("playBtn");
-    const pauseBtn = $("pauseBtn");
-    const restartBtn = $("restartBtn");
-    const loopToggle = $("loopToggle");
-    const exportBtn = $("exportBtn");
-    const stopExportBtn = $("stopExportBtn");
-    const seekBar = $("seekBar");
-    const timeCurrent = $("timeCurrent");
-    const timeTotal = $("timeTotal");
-    const statusText = $("statusText");
-
-    const workCanvas = document.createElement("canvas");
-    const workCtx = workCanvas.getContext("2d", { willReadFrequently: true, alpha: false });
-
-    const controlIds = [
-      "scale", "fps", "noise", "scanlines", "chroma", "tracking",
-      "vignette", "flicker", "scratch", "saturate", "contrast",
-      "sepia", "brightness"
-    ];
-
-    let objectUrl = null;
-    let rafId = null;
-    let lastDrawTime = 0;
-    let isExporting = false;
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let currentFileName = "video";
-
-    // Web Audio API state
-    let audioCtx = null;
-    let mediaSource = null;
-    let mediaDest = null;
-    let bypassGain = null;
-    let retroFilter = null;
-    let retroGain = null;
-    let hissSource = null;
-    let hissGain = null;
-
-    // Persistent scratch lines for film effect
-    let scratches = [];
-
-    function getSettings() {
-      return {
-        scale: parseFloat($("scale").value),
-        fps: parseInt($("fps").value, 10),
-        noise: parseInt($("noise").value, 10),
-        scanlines: parseFloat($("scanlines").value),
-        chroma: parseInt($("chroma").value, 10),
-        tracking: parseFloat($("tracking").value),
-        vignette: parseFloat($("vignette").value),
-        flicker: parseFloat($("flicker").value),
-        scratch: parseFloat($("scratch").value),
-        saturate: parseFloat($("saturate").value),
-        contrast: parseFloat($("contrast").value),
-        sepia: parseFloat($("sepia").value),
-        brightness: parseFloat($("brightness").value),
-        showDate: $("showDate").checked,
-        dateText: $("dateText").value,
-        includeAudio: $("includeAudio").checked,
-        retroAudio: $("retroAudio").checked
-      };
-    }
-
-    function updateValueLabels() {
-      $("valScale").textContent = Math.round(parseFloat($("scale").value) * 100) + "%";
-      $("valFps").textContent = $("fps").value + " fps";
-      $("valNoise").textContent = $("noise").value;
-      $("valScanlines").textContent = Math.round(parseFloat($("scanlines").value) * 100) + "%";
-      $("valChroma").textContent = $("chroma").value + " px";
-      $("valTracking").textContent = Math.round(parseFloat($("tracking").value) * 100) + "%";
-      $("valVignette").textContent = Math.round(parseFloat($("vignette").value) * 100) + "%";
-      $("valFlicker").textContent = Math.round(parseFloat($("flicker").value) * 100) + "%";
-      $("valScratch").textContent = Math.round(parseFloat($("scratch").value) * 100) + "%";
-      $("valSaturate").textContent = Math.round(parseFloat($("saturate").value) * 100) + "%";
-      $("valContrast").textContent = Math.round(parseFloat($("contrast").value) * 100) + "%";
-      $("valSepia").textContent = Math.round(parseFloat($("sepia").value) * 100) + "%";
-      $("valBrightness").textContent = Math.round(parseFloat($("brightness").value) * 100) + "%";
-    }
-
-    function applyPreset(name) {
-      const p = PRESETS[name];
-      if (!p) return;
-      for (const [k, v] of Object.entries(p)) {
-        const el = $(k);
-        if (!el) continue;
-        if (el.type === "checkbox") {
-          el.checked = Boolean(v);
-        } else {
-          el.value = v;
-        }
-      }
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.preset === name);
-      });
-      updateValueLabels();
-      updateAudioRouting();
-      if (video.readyState >= 2) {
-        renderFrame(true);
-      }
-    }
-
-    function formatTime(sec) {
-      if (!isFinite(sec) || sec < 0) return "0:00";
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
-      return `${m}:${String(s).padStart(2, "0")}`;
-    }
-
-    function setStatus(msg, cls = "") {
-      statusText.textContent = msg;
-      statusText.className = "status" + (cls ? " " + cls : "");
-    }
-
-    function setupAudioGraph() {
-      if (audioCtx) return;
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      audioCtx = new AudioContextClass();
-      mediaSource = audioCtx.createMediaElementSource(video);
-      mediaDest = audioCtx.createMediaStreamDestination();
-
-      bypassGain = audioCtx.createGain();
-      retroFilter = audioCtx.createBiquadFilter();
-      retroFilter.type = "bandpass";
-      retroFilter.frequency.value = 1150;
-      retroFilter.Q.value = 0.7;
-
-      retroGain = audioCtx.createGain();
-
-      // Create looping white noise buffer for subtle tape hiss
-      const bufferSize = audioCtx.sampleRate * 2;
-      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
-      }
-      hissSource = audioCtx.createBufferSource();
-      hissSource.buffer = noiseBuffer;
-      hissSource.loop = true;
-
-      const hissFilter = audioCtx.createBiquadFilter();
-      hissFilter.type = "highpass";
-      hissFilter.frequency.value = 1800;
-
-      hissGain = audioCtx.createGain();
-      hissGain.gain.value = 0;
-
-      // Connect clean path
-      mediaSource.connect(bypassGain);
-      bypassGain.connect(audioCtx.destination);
-      bypassGain.connect(mediaDest);
-
-      // Connect retro path
-      mediaSource.connect(retroFilter);
-      retroFilter.connect(retroGain);
-      retroGain.connect(audioCtx.destination);
-      retroGain.connect(mediaDest);
-
-      // Connect hiss path
-      hissSource.connect(hissFilter);
-      hissFilter.connect(hissGain);
-      hissGain.connect(audioCtx.destination);
-      hissGain.connect(mediaDest);
-      hissSource.start();
-
-      updateAudioRouting();
-    }
-
-    function updateAudioRouting() {
-      if (!audioCtx) return;
-      const s = getSettings();
-      const now = audioCtx.currentTime;
-      const isActive = !video.paused && !video.ended;
-
-      if (!s.includeAudio) {
-        bypassGain.gain.setTargetAtTime(0, now, 0.03);
-        retroGain.gain.setTargetAtTime(0, now, 0.03);
-        hissGain.gain.setTargetAtTime(0, now, 0.03);
-      } else if (s.retroAudio) {
-        bypassGain.gain.setTargetAtTime(0, now, 0.03);
-        retroGain.gain.setTargetAtTime(1.15, now, 0.03);
-        hissGain.gain.setTargetAtTime(isActive ? 0.012 : 0, now, 0.05);
-      } else {
-        bypassGain.gain.setTargetAtTime(1, now, 0.03);
-        retroGain.gain.setTargetAtTime(0, now, 0.03);
-        hissGain.gain.setTargetAtTime(0, now, 0.03);
-      }
-    }
-
-    function loadVideoFile(file) {
-      if (!file || !file.type.startsWith("video/")) {
-        setStatus("動画ファイルを選択してください。");
-        return;
-      }
-
-      if (isExporting) {
-        stopExport();
-      }
-
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
-
-      currentFileName = file.name.replace(/\.[^/.]+$/, "") || "video";
-      objectUrl = URL.createObjectURL(file);
-      video.src = objectUrl;
-      video.loop = loopToggle.checked;
-      video.load();
-      setStatus(`読み込み中: ${file.name}`);
-    }
-
-    function renderFrame(force = false) {
-      if (video.readyState < 2) return;
-      const s = getSettings();
-
-      const targetW = canvas.width;
-      const targetH = canvas.height;
-      const workW = Math.max(64, Math.min(640, Math.round(targetW * s.scale)));
-      const workH = Math.max(36, Math.round(workW * (targetH / targetW)));
-
-      if (workCanvas.width !== workW || workCanvas.height !== workH) {
-        workCanvas.width = workW;
-        workCanvas.height = workH;
-      }
-
-      // Draw video into low-res work canvas with CSS filter
-      workCtx.save();
-      workCtx.filter = `brightness(${s.brightness}) contrast(${s.contrast}) saturate(${s.saturate}) sepia(${s.sepia})`;
-
-      // Subtle vertical/horizontal VHS jitter
-      const jitterX = s.tracking > 0 && Math.random() < s.tracking * 0.25 ? (Math.random() - 0.5) * 4 : 0;
-      const jitterY = s.tracking > 0 && Math.random() < s.tracking * 0.1 ? (Math.random() - 0.5) * 2 : 0;
-      workCtx.drawImage(video, jitterX, jitterY, workW, workH);
-      workCtx.restore();
-
-      // Pixel-level pass: RGB shift + film grain noise
-      if (s.chroma > 0 || s.noise > 0) {
-        const img = workCtx.getImageData(0, 0, workW, workH);
-        const data = img.data;
-        const shift = Math.min(Math.round(s.chroma * s.scale), Math.floor(workW / 4));
-        const noiseAmp = s.noise;
-
-        // Copy original buffer only when shifting channels
-        const copy = shift > 0 ? new Uint8ClampedArray(data) : null;
-
-        for (let y = 0; y < workH; y++) {
-          const rowStart = y * workW * 4;
-          for (let x = 0; x < workW; x++) {
-            const idx = rowStart + x * 4;
-
-            if (copy && shift > 0) {
-              const rx = Math.min(workW - 1, x + shift);
-              const bx = Math.max(0, x - shift);
-              data[idx] = copy[rowStart + rx * 4];
-              data[idx + 2] = copy[rowStart + bx * 4 + 2];
-            }
-
-            if (noiseAmp > 0) {
-              const n = (Math.random() - 0.5) * noiseAmp;
-              data[idx] = data[idx] + n;
-              data[idx + 1] = data[idx + 1] + n;
-              data[idx + 2] = data[idx + 2] + n;
-            }
-          }
-        }
-        workCtx.putImageData(img, 0, 0);
-      }
-
-      // Draw work canvas onto main output canvas
-      ctx.save();
-      ctx.imageSmoothingEnabled = s.scale > 0.35;
-      ctx.drawImage(workCanvas, 0, 0, targetW, targetH);
-
-      // VHS tracking horizontal tear band
-      if (s.tracking > 0 && Math.random() < s.tracking * 0.45) {
-        const bandY = Math.random() * targetH;
-        const bandH = 6 + Math.random() * 24;
-        const offset = (Math.random() - 0.5) * 28 * s.tracking;
-        ctx.drawImage(canvas, 0, bandY, targetW, bandH, offset, bandY, targetW, bandH);
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.12 * s.tracking})`;
-        ctx.fillRect(0, bandY, targetW, 2 + Math.random() * 4);
-      }
-
-      // Scanlines
-      if (s.scanlines > 0) {
-        ctx.fillStyle = `rgba(0, 0, 0, ${s.scanlines})`;
-        const step = targetH > 600 ? 4 : 3;
-        for (let y = 0; y < targetH; y += step) {
-          ctx.fillRect(0, y, targetW, 1);
-        }
-      }
-
-      // Film scratches & dust
-      if (s.scratch > 0) {
-        if (Math.random() < s.scratch * 0.25) {
-          scratches.push({
-            x: Math.random() * targetW,
-            life: 2 + Math.floor(Math.random() * 8),
-            alpha: 0.25 + Math.random() * 0.45,
-            width: Math.random() < 0.7 ? 1 : 2
-          });
-        }
-        scratches = scratches.filter((sc) => {
-          ctx.strokeStyle = `rgba(255, 250, 235, ${sc.alpha * s.scratch})`;
-          ctx.lineWidth = sc.width;
-          ctx.beginPath();
-          ctx.moveTo(sc.x, 0);
-          ctx.lineTo(sc.x + (Math.random() - 0.5) * 2, targetH);
-          ctx.stroke();
-          sc.life -= 1;
-          return sc.life > 0;
-        });
-
-        const dustCount = Math.floor(s.scratch * 4);
-        for (let i = 0; i < dustCount; i++) {
-          if (Math.random() < 0.5) {
-            ctx.fillStyle = `rgba(255, 248, 220, ${Math.random() * 0.55})`;
-            ctx.fillRect(Math.random() * targetW, Math.random() * targetH, 2 + Math.random() * 3, 2);
-          }
-        }
-      } else {
-        scratches = [];
-      }
-
-      // Flicker
-      if (s.flicker > 0) {
-        const fl = (Math.random() - 0.5) * s.flicker * 2;
-        if (fl > 0) {
-          ctx.fillStyle = `rgba(255, 250, 230, ${fl})`;
-        } else {
-          ctx.fillStyle = `rgba(0, 0, 0, ${-fl})`;
-        }
-        ctx.fillRect(0, 0, targetW, targetH);
-      }
-
-      // Vignette
-      if (s.vignette > 0) {
-        const grad = ctx.createRadialGradient(
-          targetW / 2, targetH / 2, Math.min(targetW, targetH) * 0.28,
-          targetW / 2, targetH / 2, Math.max(targetW, targetH) * 0.72
-        );
-        grad.addColorStop(0, "rgba(0,0,0,0)");
-        grad.addColorStop(1, `rgba(0,0,0,${s.vignette})`);
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, targetW, targetH);
-      }
-
-      // Date stamp
-      if (s.showDate && s.dateText.trim()) {
-        const fontSize = Math.max(14, Math.round(targetH * 0.048));
-        ctx.font = `700 ${fontSize}px "Courier New", Consolas, monospace`;
-        ctx.textAlign = "right";
-        ctx.textBaseline = "bottom";
-        ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-        ctx.shadowBlur = 4;
-        ctx.fillStyle = "#ff9d2e";
-        ctx.fillText(s.dateText, targetW - fontSize * 0.8, targetH - fontSize * 0.65);
-        ctx.shadowBlur = 0;
-      }
-
-      ctx.restore();
-      if (force) {
-        lastDrawTime = performance.now();
-      }
-    }
-
-    function tick(now) {
-      const s = getSettings();
-      const interval = 1000 / Math.max(1, s.fps);
-      if (now - lastDrawTime >= interval) {
-        renderFrame(false);
-        lastDrawTime = now;
-      }
-      if (!video.paused && !video.ended) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        rafId = null;
-      }
-    }
-
-    function startLoop() {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(tick);
-    }
-
-    function stopLoop() {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    }
-
-    function pickMimeType() {
-      const candidates = [
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm;codecs=vp9",
-        "video/webm;codecs=vp8",
-        "video/webm"
-      ];
-      for (const type of candidates) {
-        if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) {
-          return type;
-        }
-      }
-      return "";
-    }
-
-    async function startExport() {
-      if (video.readyState < 2 || isExporting) return;
-      if (!window.MediaRecorder) {
-        setStatus("このブラウザはMediaRecorderに対応していません。Chrome/Edge/Firefoxをお試しください。");
-        return;
-      }
-
-      setupAudioGraph();
-      if (audioCtx && audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
-
-      const s = getSettings();
-      isExporting = true;
-      recordedChunks = [];
-      video.loop = false;
-
-      const stream = canvas.captureStream(s.fps);
-      if (s.includeAudio && mediaDest) {
-        mediaDest.stream.getAudioTracks().forEach((track) => {
-          stream.addTrack(track);
-        });
-      }
-
-      const mimeType = pickMimeType();
-      try {
-        mediaRecorder = mimeType
-          ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2500000 })
-          : new MediaRecorder(stream);
-      } catch (err) {
-        isExporting = false;
-        setStatus("録画の初期化に失敗しました: " + err.message);
-        return;
-      }
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
-          recordedChunks.push(e.data);
-        }
-      };
-
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "video/webm" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${currentFileName}_retro.webm`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-        isExporting = false;
-        recBadge.classList.remove("active");
-        exportBtn.style.display = "";
-        stopExportBtn.style.display = "none";
-        video.loop = loopToggle.checked;
-        updateAudioRouting();
-        setStatus(`書き出し完了: ${currentFileName}_retro.webm をダウンロードしました。`, "ok");
-      };
-
-      recBadge.classList.add("active");
-      exportBtn.style.display = "none";
-      stopExportBtn.style.display = "";
-      setStatus("変換・録画中です...（動画の終了で自動的に保存されます）", "rec");
-
-      video.currentTime = 0;
-      renderFrame(true);
-      mediaRecorder.start(250);
-
-      try {
-        await video.play();
-        updateAudioRouting();
-        startLoop();
-      } catch (err) {
-        stopExport();
-        setStatus("再生を開始できませんでした: " + err.message);
-      }
-    }
-
-    function stopExport() {
-      if (!isExporting) return;
-      video.pause();
-      stopLoop();
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        mediaRecorder.stop();
-      }
-    }
-
-    // Event bindings
-    dropZone.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", (e) => {
-      if (e.target.files && e.target.files[0]) {
-        loadVideoFile(e.target.files[0]);
-      }
-    });
-
-    dropZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropZone.classList.add("dragover");
-    });
-    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-    dropZone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropZone.classList.remove("dragover");
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-        loadVideoFile(e.dataTransfer.files[0]);
-      }
-    });
-
-    video.addEventListener("loadedmetadata", () => {
-      const maxDim = 960;
-      let w = video.videoWidth || 640;
-      let h = video.videoHeight || 360;
-      if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      canvas.width = w;
-      canvas.height = h;
-      emptyHint.style.display = "none";
-
-      seekBar.max = video.duration || 0;
-      seekBar.value = 0;
-      timeTotal.textContent = formatTime(video.duration);
-      timeCurrent.textContent = "0:00";
-
-      playBtn.disabled = false;
-      pauseBtn.disabled = false;
-      restartBtn.disabled = false;
-      seekBar.disabled = false;
-      exportBtn.disabled = false;
-
-      setStatus(`準備完了 (${w}x${h} / ${formatTime(video.duration)})`);
-    });
-
-    video.addEventListener("loadeddata", () => {
-      renderFrame(true);
-    });
-
-    video.addEventListener("timeupdate", () => {
-      seekBar.value = video.currentTime;
-      timeCurrent.textContent = formatTime(video.currentTime);
-    });
-
-    video.addEventListener("play", () => {
-      updateAudioRouting();
-      startLoop();
-    });
-
-    video.addEventListener("pause", () => {
-      updateAudioRouting();
-      stopLoop();
-    });
-
-    video.addEventListener("ended", () => {
-      updateAudioRouting();
-      stopLoop();
-      if (isExporting) {
-        stopExport();
-      }
-    });
-
-    playBtn.addEventListener("click", async () => {
-      setupAudioGraph();
-      if (audioCtx && audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
-      await video.play();
-    });
-
-    pauseBtn.addEventListener("click", () => {
-      video.pause();
-    });
-
-    restartBtn.addEventListener("click", () => {
-      video.currentTime = 0;
-      renderFrame(true);
-    });
-
-    loopToggle.addEventListener("change", () => {
-      if (!isExporting) {
-        video.loop = loopToggle.checked;
-      }
-    });
-
-    seekBar.addEventListener("input", () => {
-      video.currentTime = parseFloat(seekBar.value);
-      renderFrame(true);
-    });
-
-    exportBtn.addEventListener("click", startExport);
-    stopExportBtn.addEventListener("click", stopExport);
-
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
-      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
-    });
-
-    controlIds.forEach((id) => {
-      $(id).addEventListener("input", () => {
-        updateValueLabels();
-        if (video.readyState >= 2) renderFrame(true);
-      });
-    });
-
-    $("showDate").addEventListener("change", () => {
-      if (video.readyState >= 2) renderFrame(true);
-    });
-    $("dateText").addEventListener("input", () => {
-      if (video.readyState >= 2) renderFrame(true);
-    });
-    $("includeAudio").addEventListener("change", updateAudioRouting);
-    $("retroAudio").addEventListener("change", updateAudioRouting);
-
-    updateValueLabels();
-  </script>
+  <!-- src/ フォルダ作成後にそのまま動作するエントリポイント -->
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
