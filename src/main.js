@@ -191,10 +191,10 @@ void main() {
     float frameSeed = floor(u_time * 10.0);
     for (int i = 0; i < 3; i++) {
       float fi = float(i);
-      float active = step(0.55 - u_scratch * 0.3, hash11(frameSeed * 3.1 + fi * 11.7));
+      float isScratchActive = step(0.55 - u_scratch * 0.3, hash11(frameSeed * 3.1 + fi * 11.7));
       float sx = hash11(frameSeed * 7.3 + fi * 19.3);
       float dist = abs(uv.x - sx) * u_resolution.x;
-      float line = active * smoothstep(1.6, 0.2, dist);
+      float line = isScratchActive * smoothstep(1.6, 0.2, dist);
       col = mix(col, vec3(1.0, 0.98, 0.92), line * 0.55 * u_scratch);
     }
     float dust = hash12(floor(uv * vec2(180.0, 120.0)) + vec2(frameSeed * 5.0));
