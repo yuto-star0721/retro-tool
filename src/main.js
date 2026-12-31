@@ -17,7 +17,8 @@ const PRESETS = {
     brightness: 0.98,
     showDate: true,
     dateText: "1998.08.15  SP",
-    retroAudio: true
+    retroAudio: true,
+    audioMuffle: 55
   },
   film8: {
     scale: 0.55,
@@ -35,7 +36,8 @@ const PRESETS = {
     brightness: 0.95,
     showDate: false,
     dateText: "1979.05.03",
-    retroAudio: true
+    retroAudio: true,
+    audioMuffle: 75
   },
   keitai: {
     scale: 0.22,
@@ -53,7 +55,8 @@ const PRESETS = {
     brightness: 1.0,
     showDate: true,
     dateText: "2004/07/22 14:35",
-    retroAudio: true
+    retroAudio: true,
+    audioMuffle: 65
   },
   mono: {
     scale: 0.6,
@@ -71,7 +74,8 @@ const PRESETS = {
     brightness: 0.95,
     showDate: false,
     dateText: "1964.10.10",
-    retroAudio: true
+    retroAudio: true,
+    audioMuffle: 85
   }
 };
 
@@ -223,6 +227,28 @@ void main() {
 
 const $ = (id) => document.getElementById(id);
 
+// Inject audio muffle control dynamically if not present in index.html
+function ensureAudioMuffleControl() {
+  if ($("audioMuffle")) return;
+  const retroAudioCheckbox = $("retroAudio");
+  const anchor = retroAudioCheckbox ? retroAudioCheckbox.closest(".check-row") : null;
+  if (!anchor || !anchor.parentNode) return;
+
+  const row = document.createElement("div");
+  row.className = "control-row";
+  row.id = "audioMuffleRow";
+  row.innerHTML = `
+    <div class="control-label">
+      <span>音声のこもり具合</span>
+      <span id="valAudioMuffle" class="val">55%</span>
+    </div>
+    <input id="audioMuffle" type="range" min="0" max="100" step="1" value="55" />
+  `;
+  anchor.parentNode.insertBefore(row, anchor.nextSibling);
+}
+
+ensureAudioMuffleControl();
+
 const badgeWebGL = $("badgeWebGL");
 const badgeWebCodecs = $("badgeWebCodecs");
 const badgeAudioEnc = $("badgeAudioEnc");
@@ -285,7 +311,8 @@ let abortExport = false;
 let audioCtx = null;
 let mediaSource = null;
 let bypassGain = null;
-let retroFilter = null;
+let retroHighpass = null;
+let retroLowpass = null;
 let retroGain = null;
 let hissSource = null;
 let hissGain = null;
@@ -307,7 +334,18 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+function computeRetroAudioParams(mufflePercent) {
+  const m = Math.max(0, Math.min(1, mufflePercent / 100));
+  // Exponential frequency mapping feels natural for human hearing
+  const lowpassHz = Math.round(18000 * Math.pow(650 / 18000, m));
+  const highpassHz = Math.round(40 + m * 340);
+  const gain = 1.0 + m * 0.25;
+  const hissLevel = 0.002 + m * 0.018;
+  return { muffle: m, lowpassHz, highpassHz, gain, hissLevel };
+}
+
 function getSettings() {
+  const muffleEl = $("audioMuffle");
   return {
     scale: parseFloat($("scale").value),
     fps: parseInt($("fps").value, 10),
@@ -326,10 +364,22 @@ function getSettings() {
     dateText: $("dateText").value,
     includeAudio: $("includeAudio").checked,
     retroAudio: $("retroAudio").checked,
+    audioMuffle: muffleEl ? parseInt(muffleEl.value, 10) : 55,
     exportBitrate: parseInt($("exportBitrate").value, 10),
     hwAccelMode: $("hwAccelMode").value,
     queueLimit: parseInt($("queueLimit").value, 10)
   };
+}
+
+function updateAudioMuffleUIState() {
+  const muffleEl = $("audioMuffle");
+  const muffleRow = $("audioMuffleRow");
+  if (!muffleEl) return;
+  const enabled = $("includeAudio").checked && $("retroAudio").checked;
+  muffleEl.disabled = !enabled;
+  if (muffleRow) {
+    muffleRow.style.opacity = enabled ? "1" : "0.45";
+  }
 }
 
 function updateValueLabels() {
@@ -347,6 +397,14 @@ function updateValueLabels() {
   $("valSepia").textContent = `${Math.round(parseFloat($("sepia").value) * 100)}%`;
   $("valBrightness").textContent = `${Math.round(parseFloat($("brightness").value) * 100)}%`;
   $("valQueueLimit").textContent = $("queueLimit").value;
+
+  const valAudioMuffle = $("valAudioMuffle");
+  const audioMuffle = $("audioMuffle");
+  if (valAudioMuffle && audioMuffle) {
+    const p = computeRetroAudioParams(parseInt(audioMuffle.value, 10));
+    valAudioMuffle.textContent = `${audioMuffle.value}% (${p.lowpassHz} Hz)`;
+  }
+  updateAudioMuffleUIState();
 }
 
 function applyPreset(name) {
@@ -648,10 +706,19 @@ function setupAudioGraph() {
   mediaSource = audioCtx.createMediaElementSource(video);
 
   bypassGain = audioCtx.createGain();
-  retroFilter = audioCtx.createBiquadFilter();
-  retroFilter.type = "bandpass";
-  retroFilter.frequency.value = 1150;
-  retroFilter.Q.value = 0.7;
+
+  const initialParams = computeRetroAudioParams(getSettings().audioMuffle);
+
+  retroHighpass = audioCtx.createBiquadFilter();
+  retroHighpass.type = "highpass";
+  retroHighpass.frequency.value = initialParams.highpassHz;
+  retroHighpass.Q.value = 0.7;
+
+  retroLowpass = audioCtx.createBiquadFilter();
+  retroLowpass.type = "lowpass";
+  retroLowpass.frequency.value = initialParams.lowpassHz;
+  retroLowpass.Q.value = 0.8;
+
   retroGain = audioCtx.createGain();
 
   const bufferSize = audioCtx.sampleRate * 2;
@@ -675,8 +742,9 @@ function setupAudioGraph() {
   mediaSource.connect(bypassGain);
   bypassGain.connect(audioCtx.destination);
 
-  mediaSource.connect(retroFilter);
-  retroFilter.connect(retroGain);
+  mediaSource.connect(retroHighpass);
+  retroHighpass.connect(retroLowpass);
+  retroLowpass.connect(retroGain);
   retroGain.connect(audioCtx.destination);
 
   hissSource.connect(hissFilter);
@@ -688,10 +756,15 @@ function setupAudioGraph() {
 }
 
 function updateAudioRouting() {
+  updateAudioMuffleUIState();
   if (!audioCtx) return;
   const s = getSettings();
   const now = audioCtx.currentTime;
-  const active = !video.paused && !video.ended && !isExporting;
+  const isPlaying = !video.paused && !video.ended && !isExporting;
+  const params = computeRetroAudioParams(s.audioMuffle);
+
+  retroHighpass.frequency.setTargetAtTime(params.highpassHz, now, 0.03);
+  retroLowpass.frequency.setTargetAtTime(params.lowpassHz, now, 0.03);
 
   if (!s.includeAudio || isExporting) {
     bypassGain.gain.setTargetAtTime(0, now, 0.03);
@@ -699,8 +772,8 @@ function updateAudioRouting() {
     hissGain.gain.setTargetAtTime(0, now, 0.03);
   } else if (s.retroAudio) {
     bypassGain.gain.setTargetAtTime(0, now, 0.03);
-    retroGain.gain.setTargetAtTime(1.15, now, 0.03);
-    hissGain.gain.setTargetAtTime(active ? 0.012 : 0, now, 0.05);
+    retroGain.gain.setTargetAtTime(params.gain, now, 0.03);
+    hissGain.gain.setTargetAtTime(isPlaying ? params.hissLevel : 0, now, 0.05);
   } else {
     bypassGain.gain.setTargetAtTime(1, now, 0.03);
     retroGain.gain.setTargetAtTime(0, now, 0.03);
@@ -837,7 +910,7 @@ function waitForEncoderQueue(encoder, maxQueue) {
   });
 }
 
-async function renderProcessedAudioBuffer(file, retroAudio) {
+async function renderProcessedAudioBuffer(file, retroAudio, audioMuffle) {
   const arrayBuffer = await file.arrayBuffer();
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const decodeCtx = new AudioContextClass();
@@ -857,19 +930,27 @@ async function renderProcessedAudioBuffer(file, retroAudio) {
   src.buffer = decoded;
 
   if (retroAudio) {
-    const bp = offline.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 1150;
-    bp.Q.value = 0.7;
+    const params = computeRetroAudioParams(audioMuffle);
+
+    const hp = offline.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = params.highpassHz;
+    hp.Q.value = 0.7;
+
+    const lp = offline.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = params.lowpassHz;
+    lp.Q.value = 0.8;
 
     const gain = offline.createGain();
-    gain.gain.value = 1.15;
+    gain.gain.value = params.gain;
 
-    src.connect(bp);
-    bp.connect(gain);
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(gain);
     gain.connect(offline.destination);
 
-    // Subtle tape hiss buffer
+    // Subtle tape hiss buffer scaled with muffle intensity
     const noiseBuf = offline.createBuffer(1, sampleRate * 2, sampleRate);
     const ch = noiseBuf.getChannelData(0);
     for (let i = 0; i < ch.length; i++) {
@@ -879,15 +960,15 @@ async function renderProcessedAudioBuffer(file, retroAudio) {
     noiseSrc.buffer = noiseBuf;
     noiseSrc.loop = true;
 
-    const hp = offline.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 1800;
+    const hissHp = offline.createBiquadFilter();
+    hissHp.type = "highpass";
+    hissHp.frequency.value = 1800;
 
     const nGain = offline.createGain();
-    nGain.gain.value = 0.012;
+    nGain.gain.value = params.hissLevel;
 
-    noiseSrc.connect(hp);
-    hp.connect(nGain);
+    noiseSrc.connect(hissHp);
+    hissHp.connect(nGain);
     nGain.connect(offline.destination);
     noiseSrc.start(0);
   } else {
@@ -982,7 +1063,7 @@ async function exportMp4() {
     if (s.includeAudio && hasAacEncoder) {
       updateProgressUI("音声を一括処理中...", 0, 1, startMs);
       try {
-        audioBuffer = await renderProcessedAudioBuffer(currentFile, s.retroAudio);
+        audioBuffer = await renderProcessedAudioBuffer(currentFile, s.retroAudio, s.audioMuffle);
         const testCfg = {
           codec: "mp4a.40.2",
           sampleRate: audioBuffer.sampleRate,
@@ -1300,6 +1381,14 @@ $("dateText").addEventListener("input", () => {
 });
 $("includeAudio").addEventListener("change", updateAudioRouting);
 $("retroAudio").addEventListener("change", updateAudioRouting);
+
+const audioMuffleInput = $("audioMuffle");
+if (audioMuffleInput) {
+  audioMuffleInput.addEventListener("input", () => {
+    updateValueLabels();
+    updateAudioRouting();
+  });
+}
 
 // Initialize UI & browser capability badges
 updateValueLabels();
